@@ -43,7 +43,16 @@ namespace Orbit.Macros {
         public abstract Dictionary<string, TypeSetter<T>> Setters { get; }
         public virtual Dictionary<string, TypeSetter<T, UIValue>> ValueSetters => null;
 
+        private HashSet<string> warnedAttributes;
+
         public override void Execute(GameObject parent, TagParameters parameters) {
+            //An attribute this macro has no setter for does nothing, usually it is a typo. Warned about once per macro
+            foreach(string attribute in parameters.Data.Keys) {
+                if(CachedSetters.ContainsKey(attribute) || (CachedValueSetters?.ContainsKey(attribute) ?? false) || attribute.Contains(':'))
+                    continue;
+                if((warnedAttributes ??= new()).Add(attribute))
+                    Debug.LogWarning($"Orbit: {Tag} has no attribute '{attribute}', it is ignored (first seen with host '{parameters.RenderData.Host?.GetType().Name}')");
+            }
             T data = default;
             if(parameters.DefaultData != null) {
                 foreach(KeyValuePair<string, TagParameters.BoundData> pair in parameters.DefaultData) {
