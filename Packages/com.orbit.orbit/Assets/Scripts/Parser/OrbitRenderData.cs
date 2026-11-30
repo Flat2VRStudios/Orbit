@@ -161,8 +161,13 @@ namespace Orbit.Parser {
         }
 
         private void HandlePropertyChanged(object sender, PropertyChangedEventArgs e) {
-            UIValue uiValue = Properties[e.PropertyName];
-            uiValue.InvokeOnChange();
+            if(string.IsNullOrEmpty(e.PropertyName)) { //INotifyPropertyChanged uses a null or empty name to say every property changed
+                RefreshAllValues();
+                return;
+            }
+            //The host may raise changes for properties that are not UIValues, a source generator does this for a private property that reads a bound one
+            if(Properties.TryGetValue(e.PropertyName, out UIPropertyValue uiValue))
+                uiValue.InvokeOnChange();
         }
 
         public void DisableRootObjects() {
