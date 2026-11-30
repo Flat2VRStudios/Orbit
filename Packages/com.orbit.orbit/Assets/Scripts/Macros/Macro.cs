@@ -4,8 +4,10 @@ using System.Xml.Schema;
 using UnityEngine;
 
 namespace Orbit.Macros {
+    using Exceptions;
     using Parser;
     using Schema.Attributes;
+    using System;
     using System.Linq;
     using System.Reflection;
     using TypeSetters;
@@ -46,13 +48,20 @@ namespace Orbit.Macros {
             if(parameters.DefaultData != null) {
                 foreach(KeyValuePair<string, TagParameters.BoundData> pair in parameters.DefaultData) {
                     if(parameters.Data.TryGetValue(pair.Key, out _)) continue;
-                    BindValue(ref data, pair.Key, pair.Value);
+                    BindAttribute(ref data, pair.Key, pair.Value);
                 }
             }
             foreach(KeyValuePair<string, TagParameters.BoundData> pair in parameters.Data) {
-                BindValue(ref data, pair.Key, pair.Value);
+                BindAttribute(ref data, pair.Key, pair.Value);
             }
             Execute(parameters.Node, parent, parameters.RenderData, data);
+        }
+        private void BindAttribute(ref T data, string key, TagParameters.BoundData boundData) {
+            try {
+                BindValue(ref data, key, boundData);
+            } catch(Exception ex) when(!(ex is OrbitParseException)) {
+                throw new OrbitParseException(ex, key); //The parser adds the element to this
+            }
         }
         private void BindValue(ref T data, string key, TagParameters.BoundData boundData) {
             UIValue uiValue = boundData.boundValue;

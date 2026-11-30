@@ -6,6 +6,7 @@ using UnityEngine;
 
 namespace Orbit.ComponentProcessors {
     using Components;
+    using Exceptions;
     using Parser;
     using TypeSetters;
 
@@ -38,11 +39,19 @@ namespace Orbit.ComponentProcessors {
             if(processorParams.DefaultData != null) {
                 foreach(KeyValuePair<string, TagParameters.BoundData> pair in processorParams.DefaultData) {
                     if(processorParams.Data.TryGetValue(pair.Key, out _)) continue;
-                    BindValue(component, pair.Key, pair.Value);
+                    BindAttribute(component, pair.Key, pair.Value);
                 }
             }
             foreach(KeyValuePair<string, TagParameters.BoundData> pair in processorParams.Data) {
-                BindValue(component, pair.Key, pair.Value);
+                BindAttribute(component, pair.Key, pair.Value);
+            }
+        }
+
+        private void BindAttribute(T component, string key, TagParameters.BoundData boundData) {
+            try {
+                BindValue(component, key, boundData);
+            } catch(Exception ex) when(!(ex is OrbitParseException)) {
+                throw new OrbitParseException(ex, key); //The parser adds the element to this
             }
         }
 
