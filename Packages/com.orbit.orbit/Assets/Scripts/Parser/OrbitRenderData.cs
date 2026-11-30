@@ -96,7 +96,7 @@ namespace Orbit.Parser {
                 if(ParentRenderData == null)
                     throw new Exception("Trying to use ^ when there is no parent host");
                 string valueID = id.Substring(1);
-                return SetValue(valueID, value);
+                return ParentRenderData.SetValue(valueID, value);
             }
             if(Values.TryGetValue(id, out UIValue uiValue)) {
                 uiValue.SetValue(value);
