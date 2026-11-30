@@ -73,6 +73,7 @@ namespace Orbit.Schema {
                 
                 GameObject nodeGO = resource as GameObject;
                 OrbitTag orbitTag = nodeGO.GetComponent<OrbitTag>();
+                HashSet<string> tagAttributes = new(); //Names of the attributes this tag has so far, a schema type can only declare an attribute once
                 foreach(ComponentProcessor processor in orbitParser.ComponentProcessors) {
                     if (orbitTag == null) {
                         Debug.LogWarning($"{resource.name} is missing it's {nameof(OrbitTag)} component");
@@ -80,10 +81,22 @@ namespace Orbit.Schema {
                     }
                     Component component = orbitTag.FindComponent(processor.ComponentType);
                     if(component != null) {
+                        List<XmlSchemaAttribute> processorAttributes = processor.GenerateSchemaAttributes();
+                        if(processorAttributes.Any(x => tagAttributes.Contains(x.Name))) {
+                            //Another processor on this tag has an attribute with the same name (a Toggle and a CanvasGroup both bring Interactable), so this processor's group cannot be referenced as well
+                            //Its other attributes are added to the tag directly instead
+                            foreach(XmlSchemaAttribute attribute in processorAttributes) {
+                                if(tagAttributes.Add(attribute.Name))
+                                    complexType.Attributes.Add(attribute);
+                            }
+                            continue;
+                        }
+                        foreach(XmlSchemaAttribute attribute in processorAttributes)
+                            tagAttributes.Add(attribute.Name);
                         string attributeGroupName = processor.GetType().Name;
                         if(!addedAttributeGroups.Contains(attributeGroupName)) {
                             XmlSchemaAttributeGroup group = new() { Name = attributeGroupName };
-                            foreach(XmlSchemaAttribute attribute in processor.GenerateSchemaAttributes()) {
+                            foreach(XmlSchemaAttribute attribute in processorAttributes) {
                                 group.Attributes.Add(attribute);
                             }
                             schema.Items.Add(group);
