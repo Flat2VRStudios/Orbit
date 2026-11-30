@@ -12,6 +12,7 @@ namespace Orbit.Parser {
     using Attributes.TagGenerators;
     using ComponentProcessors;
     using Components;
+    using Exceptions;
     using Macros;
     using System.Diagnostics;
     using Util;
@@ -269,6 +270,48 @@ namespace Orbit.Parser {
         }
         
         public void RenderNode(XmlNode node, GameObject parent, OrbitRenderData renderData) {
+            //Anything thrown while rendering a node is rethrown once with where it happened, the node closest to the error is the one that gets reported
+            try {
+                RenderNodeUnchecked(node, parent, renderData);
+            } catch(OrbitParseException ex) when(!ex.HasLocation) {
+                throw new OrbitParseException(ex.InnerException, ex.Attribute, DescribeLocation(node, ex.Attribute, renderData));
+            } catch(Exception ex) when(!(ex is OrbitParseException)) {
+                throw new OrbitParseException(ex, null, DescribeLocation(node, null, renderData));
+            }
+        }
+
+        private static string DescribeLocation(XmlNode node, string attribute, OrbitRenderData renderData) {
+            string path = null;
+            for(XmlNode current = node; current != null && current.NodeType != XmlNodeType.Document; current = current.ParentNode) {
+                string name = current.Name;
+                if(current.ParentNode != null) {
+                    int index = 0, count = 0;
+                    foreach(XmlNode sibling in current.ParentNode.ChildNodes) {
+                        if(sibling.Name != current.Name) continue;
+                        count++;
+                        if(sibling == current) index = count;
+                    }
+                    if(count > 1) name = $"{name}[{index}]"; //Counted from 1 among the siblings with the same name
+                }
+                path = path == null ? name : $"{name}/{path}";
+            }
+            string location = $"at <{path}";
+            string id = node.Attributes?["ID"]?.Value;
+            if(id != null) location += $" ID=\"{id}\"";
+            location += ">";
+            if(attribute != null) {
+                string value = node.Attributes?[attribute]?.Value;
+                location += value == null ? $", attribute {attribute} (from Defaults)" : $", attribute {attribute}=\"{value}\"";
+            }
+            OrbitRenderData rootData = renderData;
+            while(rootData.ParentRenderData != null)
+                rootData = rootData.ParentRenderData;
+            if(rootData.Host != null) location = $"in {rootData.Host.GetType().Name} {location}";
+            if(renderData != rootData && renderData.Host != null) location += $", host {renderData.Host.GetType().Name}";
+            return location;
+        }
+
+        private void RenderNodeUnchecked(XmlNode node, GameObject parent, OrbitRenderData renderData) {
             if(!parameterDataPool.TryPop(out Dictionary<string, TagParameters.BoundData> parameterData))
                 parameterData = new();
             TagParameters parameters = new() {
@@ -285,7 +328,11 @@ namespace Orbit.Parser {
                     parameters.DefaultData = boundDefaults.boundValue.GetValue<Dictionary<string, TagParameters.BoundData>>();
                     continue;
                 }
-                parameters.Data[attribute.Name] = TagParameters.BoundData.FromString(renderData, attribute.Value);
+                try {
+                    parameters.Data[attribute.Name] = TagParameters.BoundData.FromString(renderData, attribute.Value);
+                } catch(Exception ex) {
+                    throw new OrbitParseException(ex, attribute.Name);
+                }
             }
             parameters.Node = node;
             
