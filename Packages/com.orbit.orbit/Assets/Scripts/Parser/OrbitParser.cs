@@ -277,6 +277,12 @@ namespace Orbit.Parser {
                 Data = parameterData
             };
             parameters.DefaultData = renderData.CurrentDefaultProperties;
+            if(node.NodeType != XmlNodeType.Element) { //Only elements have attributes and can be rendered
+                if(node.NodeType == XmlNodeType.Text || node.NodeType == XmlNodeType.CDATA)
+                    throw new Exception($"Text inside an element is not supported, found '{node.Value.Trim()}' in <{node.ParentNode?.Name}>");
+                parameterDataPool.Push(parameterData);
+                return; //An <?xml ?> declaration or something else with nothing to render
+            }
             foreach(XmlAttribute attribute in node.Attributes) {
                 if(attribute.Name == DEFAULTS_PROPERTY) {
                     TagParameters.BoundData boundDefaults = TagParameters.BoundData.FromString(renderData, attribute.Value);

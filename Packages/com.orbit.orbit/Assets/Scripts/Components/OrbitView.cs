@@ -73,7 +73,10 @@ namespace Orbit.Components {
         public string GetXmlString() {
             ViewLocationAttribute viewLocation = UIViewHost.GetType().GetCustomAttribute<ViewLocationAttribute>();
             resourceName = viewLocation?.FullPath ?? GetDefaultResourceLocation(GetType(), viewLocation?.Location);
-            return Resources.Load<TextAsset>(resourceName).text;
+            TextAsset viewAsset = Resources.Load<TextAsset>(resourceName);
+            if(viewAsset == null)
+                throw new Exception($"Could not find the XML of '{GetType().Name}' at 'Resources/{resourceName}'");
+            return viewAsset.text;
         }
 
         protected void ParseView() {

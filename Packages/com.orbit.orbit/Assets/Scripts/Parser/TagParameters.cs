@@ -21,6 +21,8 @@ namespace Orbit.Parser {
             }
             public static BoundData FromString(OrbitRenderData renderData, string value)
             {
+                if(value.Length == 0) //An empty attribute is an empty literal, there is no prefix to look at
+                    return new BoundData(value);
                 switch (value[0])
                 {
                     case OrbitParser.RETRIEVE_VALUE_PREFIX:

@@ -31,6 +31,8 @@ namespace Orbit.Macros {
         public override void Execute(XmlNode node, GameObject parent, OrbitRenderData renderData, ForEachMacroData data) {
             UIValue uiValue = data.ItemsValue;
             IList items = data.Items;
+            if(items == null)
+                throw new System.Exception("FOR_EACH was given null for 'Items' -- the list has to exist when the view is parsed, an empty one is fine");
             List<OrbitRenderData> rendered = new(items.Count);
             for(int i=0;i<items.Count;i++) {
                 rendered.Add(Parser.Parse(node, parent, items[i], renderData));
