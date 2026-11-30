@@ -1,11 +1,25 @@
 ﻿using System.Collections.Generic;
+using UnityEngine;
 using UnityEngine.EventSystems;
 
 namespace Orbit.ComponentProcessors {
+    using Components;
     using Parser;
     using TypeSetters;
 
     public class EventTriggerProcessor : ComponentProcessor<EventTrigger> {
+        private static List<IScrollHandler> scrollHandlers = new();
+
+        public override void Process(Component genericComponent, TagParameters processorParams) {
+            base.Process(genericComponent, processorParams);
+            //An EventTrigger takes scroll events even with no Scroll entry, this keeps it from stopping the mouse wheel on its way to a ScrollRect above
+            genericComponent.GetComponents(scrollHandlers);
+            if(scrollHandlers.Count == 1) //Only the EventTrigger, if anything else on the object handles scroll it is left in charge
+                genericComponent.gameObject.AddComponent<EventTriggerScrollForwarder>();
+            scrollHandlers.Clear();
+        }
+
+
         public override Dictionary<string, TypeSetter<EventTrigger>> Setters => new() {
             { "PointerEnterEvent", new StringSetter<EventTrigger>(RegisterPointerEnterEvent) },
             { "PointerExitEvent", new StringSetter<EventTrigger>(RegisterPointerExitEvent) },
