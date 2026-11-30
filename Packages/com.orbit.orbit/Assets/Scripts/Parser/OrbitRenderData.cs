@@ -37,6 +37,7 @@ namespace Orbit.Parser {
         public GameObject RootParent { get; set; }
         public List<GameObject> RootObjects { get; set; } = new();
         public bool Disabled { get; set; }
+        private List<GameObject> disabledRootObjects; //The root objects DisableRootObjects switched off, the only ones EnableRootObjects switches back on
         public List<(string, FieldInfo)> EventEmitterFields { get; set; }
 
         public List<(string,TagGenerator)> TagGenerators { get; set; } = new();
@@ -173,16 +174,23 @@ namespace Orbit.Parser {
         public void DisableRootObjects() {
             if(Disabled)
                 return;
+            disabledRootObjects ??= new();
             for(int i=0;i<RootObjects.Count;i++) {
+                if(!RootObjects[i].activeSelf) //Already off, by an Active binding for example, so enabling must not switch it on
+                    continue;
                 RootObjects[i].SetActive(false);
+                disabledRootObjects.Add(RootObjects[i]);
             }
             Disabled = true;
         }
         public void EnableRootObjects() {
             if(!Disabled)
                 return;
-            for(int i=0;i<RootObjects.Count;i++) {
-                RootObjects[i].SetActive(true);
+            if(disabledRootObjects != null) {
+                for(int i=0;i<disabledRootObjects.Count;i++) {
+                    disabledRootObjects[i].SetActive(true);
+                }
+                disabledRootObjects.Clear();
             }
             Disabled = false;
         }
