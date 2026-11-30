@@ -111,11 +111,18 @@ namespace Orbit.Parser {
 
         /// <summary>
         /// Invokes the callback function <paramref name="action"/> when any of the events in <paramref name="ids"/> are emitted on this render data
+        /// <para>An event prefixed with ^ is listened for on the parent render data instead, the same way ~^Value reads a value of the parent host</para>
         /// </summary>
         /// <param name="ids">Events to listen for</param>
         /// <param name="action">Callback function</param>
         public void AddEvent(string ids, Action action) {
             foreach(string id in ids.Split(',')) {
+                if(id.StartsWith(OrbitParser.PARENT_HOST_VALUE_PREFIX)) {
+                    if(ParentRenderData == null)
+                        throw new Exception("Trying to use ^ when there is no parent host");
+                    ParentRenderData.AddEvent(id.Substring(1), action);
+                    continue;
+                }
                 if(Events.ContainsKey(id))
                     Events[id] += action;
                 else
