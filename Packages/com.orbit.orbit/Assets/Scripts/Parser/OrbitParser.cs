@@ -126,11 +126,6 @@ namespace Orbit.Parser {
                 RootParent = parent
             };
 
-            if(parentData != null && parentData.RootParent == parent) {
-                //This can happen if macros that parse with a new host are at the root, can share RootObjects in these cases to make sure these objects get destroyed when hot reloading
-                renderData.RootObjects = parentData.RootObjects;
-            }
-
             List<(string, FieldInfo)> viewComponentFields = null;
             List<(string, PropertyInfo)> viewComponentProperties = null;
             if(host != null) {
@@ -323,8 +318,10 @@ namespace Orbit.Parser {
                     RenderNode(childNode, orbitTag.ChildrenContainer, parameters.RenderData);
             }
             
-            if(parent == parameters.RenderData.RootParent) {
-                parameters.RenderData.RootObjects.Add(nodeGO);
+            //Macros that parse with a new host at the root (AS_HOST, FOR_EACH) have the same root parent as the data above them, their root objects are added to that data as well so they still get destroyed when hot reloading
+            //Each render data keeps a list of its own so that disabling the root objects of one FOR_EACH item does not disable the others
+            for(OrbitRenderData data = parameters.RenderData; data != null && data.RootParent == parent; data = data.ParentRenderData) {
+                data.RootObjects.Add(nodeGO);
             }
         }
 
