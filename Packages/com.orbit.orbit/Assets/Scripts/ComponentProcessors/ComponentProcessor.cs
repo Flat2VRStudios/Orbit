@@ -16,6 +16,11 @@ namespace Orbit.ComponentProcessors {
         public abstract void Process(Component genericComponent, TagParameters processorParams);
 
         public abstract List<XmlSchemaAttribute> GenerateSchemaAttributes();
+
+        /// <summary>
+        /// Whether this processor does something with <paramref name="attribute"/>, the parser warns about attributes no processor of a tag has
+        /// </summary>
+        public virtual bool HasAttribute(string attribute) => true;
     }
     public abstract class ComponentProcessor<T> : ComponentProcessor where T : Component {
         public override Type ComponentType => typeof(T);
@@ -75,6 +80,8 @@ namespace Orbit.ComponentProcessors {
         }
         
         public virtual void SetNode(T data, XmlNode node) { }
+
+        public override bool HasAttribute(string attribute) => CachedSetters.ContainsKey(attribute);
         
         public override List<XmlSchemaAttribute> GenerateSchemaAttributes() {
             List<XmlSchemaAttribute> attributes = new();

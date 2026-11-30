@@ -62,6 +62,7 @@ namespace Orbit.Parser {
         private Dictionary<string, List<(ComponentProcessor,int)>> processorPrefabCache = new();
         private Stack<Dictionary<string, TagParameters.BoundData>> parameterDataPool = new();
         private List<Component> reusableComponentList = new();
+        private HashSet<(string, string)> checkedAttributes = new();
 
         public Func<string, UIValue> DynamicGlobalBuilder;
 
@@ -316,6 +317,16 @@ namespace Orbit.Parser {
             }
             foreach((ComponentProcessor processor, int index) in processors) {
                 processor.Process(reusableComponentList[index], parameters);
+            }
+            //An attribute that none of this tag's processors has a setter for does nothing, usually it is a typo. Every tag and attribute pair is only checked once
+            foreach(string attribute in parameters.Data.Keys) {
+                if(attribute.Contains(':') || !checkedAttributes.Add((node.Name, attribute))) //xmlns:xsi and xsi:noNamespaceSchemaLocation are there for the schema
+                    continue;
+                bool known = false;
+                foreach((ComponentProcessor processor, _) in processors)
+                    known |= processor.HasAttribute(attribute);
+                if(!known)
+                    Debug.LogWarning($"Orbit: <{node.Name}> has no attribute '{attribute}', it is ignored (first seen with host '{parameters.RenderData.Host?.GetType().Name}')");
             }
 
             if(orbitTag.ParseChildren) {
