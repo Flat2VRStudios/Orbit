@@ -188,11 +188,15 @@ namespace Orbit.Parser {
                         id ??= propInfo.Name;
                         renderData.TagGenerators.Add((id, tagGenerator));
                     }
-                    if(propInfo.GetMethod.IsPublic && (accessFlags & OrbitMemberAccess.PublicProperty) != 0 ||
-                       !propInfo.GetMethod.IsPublic && (accessFlags & OrbitMemberAccess.PrivateProperty) != 0)
+                    //A set-only property or an indexer has no getter that can be read as a UIValue, OrbitClass access skips these
+                    bool readable = propInfo.GetMethod != null && propInfo.GetIndexParameters().Length == 0;
+                    if(readable && (propInfo.GetMethod.IsPublic && (accessFlags & OrbitMemberAccess.PublicProperty) != 0 ||
+                       !propInfo.GetMethod.IsPublic && (accessFlags & OrbitMemberAccess.PrivateProperty) != 0))
                         id = propInfo.Name;
                     if(id == null)
                         continue;
+                    if(!readable)
+                        throw new Exception($"'{host.GetType().Name}.{propInfo.Name}' is used as the UIValue '{id}' but has no getter Orbit can read (it is set-only or an indexer) -- give it a getter or remove the attribute");
                     UIPropertyValue uiPropertyValue = new(renderData, propInfo);
                     renderData.Values.Add(id, uiPropertyValue);
                     renderData.Properties.Add(propInfo.Name, uiPropertyValue);
